@@ -1,0 +1,6 @@
+name = "researchcraft-relay"
+main = "src/index.ts"
+compatibility_date = "2025-03-01"
+
+[vars]
+# Allowlist is hardcoded in source; no open proxy.

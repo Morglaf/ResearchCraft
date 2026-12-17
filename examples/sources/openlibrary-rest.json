@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "openlibrary",
+  "name": "Open Library",
+  "enabled": true,
+  "kind": "rest-json",
+  "transport": "direct",
+  "baseUrl": "https://openlibrary.org",
+  "request": {
+    "method": "GET",
+    "urlTemplate": "https://openlibrary.org/search.json?q={query}&limit={limit}",
+    "timeoutMs": 8000,
+    "maxConcurrent": 1
+  },
+  "listPath": "$.docs",
+  "extract": {
+    "title": { "path": "title" },
+    "authors": { "path": "author_name" },
+    "year": { "path": "first_publish_year" },
+    "isbn": { "path": "isbn[0]" },
+    "language": { "path": "language[0]" },
+    "url": { "path": "key" }
+  }
+}

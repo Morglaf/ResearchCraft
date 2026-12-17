@@ -1,0 +1,17 @@
+{
+  "name": "researchcraft",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Métamoteur documentaire et académique hybride — client WASM",
+  "scripts": {
+    "dev": "pnpm --filter @researchcraft/web dev",
+    "build": "pnpm build:wasm && pnpm --filter @researchcraft/web build",
+    "build:wasm": "wasm-pack build crates/researchcraft-core --target web --out-dir ../../packages/wasm-core --release",
+    "build:relay": "pnpm --filter @researchcraft/relay build",
+    "typecheck": "pnpm --filter @researchcraft/web typecheck && pnpm --filter @researchcraft/source-schema typecheck"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@9.15.0"
+}
