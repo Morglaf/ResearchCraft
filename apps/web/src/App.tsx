@@ -370,7 +370,9 @@ export default function App() {
                           ? t("errors.corsHint")
                           : p.error === "USER_PROXY_UNAVAILABLE"
                             ? t("errors.userProxyUnavailable")
-                            : p.error
+                            : p.error === "NATIVE_UNAVAILABLE"
+                              ? t("errors.nativeUnavailable")
+                              : p.error
                       }`}
                     {p.transportUsed && ` · ${p.transportUsed}`}
                   </li>

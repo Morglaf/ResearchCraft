@@ -11,6 +11,8 @@ target/
 .env.*
 !.env.example
 apps/web/dist/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
 packages/wasm-core/README.md
 packages/wasm-core/.gitignore
 
@@ -18,3 +20,9 @@ coverage/
 *.local
 local/
 private-sources/
+
+# Local ops scripts (machine-specific deploy paths)
+/build.ps1
+/deploy.ps1
+/release.ps1
+/_artifacts/

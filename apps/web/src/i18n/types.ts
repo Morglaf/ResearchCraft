@@ -106,5 +106,6 @@ export type Messages = {
     searchFailed: string;
     corsHint: string;
     userProxyUnavailable: string;
+    nativeUnavailable: string;
   };
 };

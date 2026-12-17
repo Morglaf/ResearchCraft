@@ -48,7 +48,7 @@ export function SourceEditor({ initial, onSave, onCancel, t }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const kinds: SourceKind[] = ["rest-json", "html-scrape", "opds-xml", "doi-resolver"];
-  const transports: TransportMode[] = ["direct", "user-proxy"];
+  const transports: TransportMode[] = ["direct", "user-proxy", "native"];
 
   const preview = useMemo(() => draft, [draft]);
 
@@ -89,7 +89,9 @@ export function SourceEditor({ initial, onSave, onCancel, t }: Props) {
               ? t("errors.corsHint")
               : result.error === "USER_PROXY_UNAVAILABLE"
                 ? t("errors.userProxyUnavailable")
-                : result.error
+                : result.error === "NATIVE_UNAVAILABLE"
+                  ? t("errors.nativeUnavailable")
+                  : result.error
           }`,
         );
       } else {

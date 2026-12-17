@@ -1,0 +1,7 @@
+{
+  "identifier": "com.researchcraft.desktop",
+  "bundle": {
+    "active": true,
+    "targets": ["apk"]
+  }
+}

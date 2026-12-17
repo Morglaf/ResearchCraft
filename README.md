@@ -1,12 +1,18 @@
 # ResearchCraft
 
-Client-side bibliographic / academic metasearch (WASM). Built-in open sources (OpenAlex, Crossref, arXiv, HAL) plus user-imported custom profiles (JSON, HTML scrape, OPDS, scripts). Data stays in the browser (IndexedDB).
+Client-side bibliographic / academic metasearch (WASM). Built-in open sources (OpenAlex, Crossref, arXiv, HAL) plus user-imported custom profiles (JSON, HTML scrape, OPDS, scripts). Data stays on-device (IndexedDB).
 
-**Live demo:** https://morglaf.github.io/ResearchCraft/
+**Live demo (browser):** https://morglaf.github.io/ResearchCraft/
 
-> On GitHub Pages there is no `/api/*` relay or user-proxy. OpenAlex / Crossref work directly; arXiv / HAL and HTML custom sources need `pnpm dev` (local middleware) or an absolute `proxyUrl` in the imported profile.
+## Browser vs native app
 
-## Develop
+| Surface | What works |
+|---|---|
+| **GitHub Pages** | CORS-friendly builtins (OpenAlex, Crossref; others may fail). No `/api/*` proxy. |
+| **`pnpm dev`** | Same UI + local `/api/user-proxy` middleware for custom HTML sources. |
+| **Tauri app** (desktop / Android) | Same UI; `user-proxy` relative profiles are remapped to **native** Rust HTTPS (`reqwest`) — no browser CORS. |
+
+## Develop (web)
 
 ```bash
 pnpm install
@@ -16,28 +22,49 @@ pnpm dev
 
 App: http://localhost:5173/
 
-## Build
+## Native shell (Tauri 2)
+
+```bash
+pnpm install
+pnpm desktop:dev      # desktop window + Vite
+pnpm desktop:build    # installers under apps/desktop/src-tauri/target/
+```
+
+### Android (sideload APK)
+
+Prerequisites: Android SDK + NDK, JDK 17+, Rust Android targets.
+
+```powershell
+# Windows — load SDK/NDK into the shell
+. .\apps\desktop\scripts\android-env.ps1
+
+pnpm android:init     # once (generates src-tauri/gen/android, gitignored)
+pnpm android:dev      # emulator / device
+pnpm android:build    # APK / AAB
+```
+
+## Build (web / Pages)
 
 ```bash
 pnpm build
 ```
 
-GitHub Pages is published by `.github/workflows/pages.yml` (`VITE_BASE=/ResearchCraft/`).
+GitHub Pages uses `.github/workflows/pages.yml` with `VITE_BASE=/ResearchCraft/`.
 
 ## Custom sources
 
-Import a JSON profile in the Sources tab. Profiles can define transport, extractors, pagination, and optional `queryRewrite` (upstream filter templates). Third-party mirrors are **not** shipped in this repo — keep personal profiles under a local gitignored folder and import them in the UI.
+Import a JSON profile in **Sources**. Profiles may define transport (`direct` | `user-proxy` | `native`), extractors, pagination, and optional `queryRewrite`. Under Tauri, relative `/api/user-proxy` is upgraded to native fetch automatically.
 
 ---
 
 ### Français
 
-Métamoteur documentaire / académique côté client (WASM) : OpenAlex, Crossref, arXiv, HAL + profils custom importés. Données locales (IndexedDB). Démo : https://morglaf.github.io/ResearchCraft/ — sans relais `/api/*` en prod Pages (CORS possible sur certaines sources).
+Métamoteur documentaire / académique (WASM) : builtins ouverts + profils JSON importés. **Pages** = navigateur (CORS). **`pnpm dev`** = proxy local. **App Tauri** (desktop/Android) = fetch Rust sans CORS. Miroirs tiers hors dépôt (`local/`).
 
 ### Deutsch
 
-Clientseitige bibliografische / akademische Metasuche (WASM): OpenAlex, Crossref, arXiv, HAL plus importierte Custom-Profile. Daten bleiben im Browser (IndexedDB). Demo: https://morglaf.github.io/ResearchCraft/ — ohne `/api/*`-Relay auf GitHub Pages (CORS möglich).
+Bibliografische / akademische Metasuche (WASM). **Pages** = Browser (CORS). **`pnpm dev`** = lokaler Proxy. **Tauri-App** = natives HTTPS ohne CORS. Drittanbieter-Spiegel nur lokal importieren.
 
 ### Español
 
-Metabuscador bibliográfico / académico en el cliente (WASM): OpenAlex, Crossref, arXiv, HAL y perfiles custom importados. Datos locales (IndexedDB). Demo: https://morglaf.github.io/ResearchCraft/ — sin relé `/api/*` en Pages (puede haber CORS).
+Metabuscador bibliográfico / académico (WASM). **Pages** = navegador (CORS). **`pnpm dev`** = proxy local. **App Tauri** = HTTPS nativo sin CORS. Espejos de terceros solo vía JSON local importado.

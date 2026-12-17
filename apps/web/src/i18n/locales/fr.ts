@@ -102,7 +102,9 @@ const fr: Messages = {
     searchFailed: "Recherche impossible",
     corsHint: "Ce site bloque le navigateur (CORS). Ajoutez un proxyUrl personnel.",
     userProxyUnavailable:
-      "user-proxy local indisponible ici (ex. GitHub Pages). Lancez pnpm dev, ou mettez une proxyUrl absolue dans le profil importé.",
+      "user-proxy local indisponible ici (ex. GitHub Pages). Lancez pnpm dev, l’app native, ou mettez une proxyUrl absolue dans le profil importé.",
+    nativeUnavailable:
+      "Transport native réservé à l’app ResearchCraft (Tauri). Utilisez l’app desktop/Android, ou user-proxy en local.",
   },
 };
 

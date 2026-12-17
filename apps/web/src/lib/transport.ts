@@ -1,4 +1,5 @@
 import type { TransportMode } from "@researchcraft/source-schema";
+import { isTauriRuntime } from "./tauriRuntime";
 
 export type FetchResult = {
   ok: boolean;
@@ -18,6 +19,15 @@ export type TransportOptions = {
   relayBase?: string;
 };
 
+type NativeFetchPayload = {
+  ok: boolean;
+  status: number;
+  url: string;
+  bodyText: string;
+  contentType: string;
+  error?: string | null;
+};
+
 function withTimeout(ms: number, signal?: AbortSignal): AbortSignal {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
@@ -27,7 +37,6 @@ function withTimeout(ms: number, signal?: AbortSignal): AbortSignal {
       controller.abort();
     });
   }
-  // Clear timer when aborted via timeout path is fine; GC handles the rest.
   void timer;
   return controller.signal;
 }
@@ -61,9 +70,70 @@ function isCorsFailure(err: unknown): boolean {
   );
 }
 
+function isRelativeApiProxy(proxyTemplate: string): boolean {
+  return (
+    proxyTemplate.startsWith("/api/") ||
+    proxyTemplate.startsWith("./api/") ||
+    /^api\//.test(proxyTemplate) ||
+    /127\.0\.0\.1:8788|localhost:8788/i.test(proxyTemplate)
+  );
+}
+
+async function tryNativeFetch(
+  targetUrl: string,
+  timeoutMs: number,
+  accept: string,
+): Promise<FetchResult> {
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const r = await invoke<NativeFetchPayload>("proxy_fetch", {
+      req: {
+        url: targetUrl,
+        accept,
+        timeoutMs,
+      },
+    });
+    return {
+      ok: r.ok,
+      status: r.status,
+      url: targetUrl,
+      bodyText: r.bodyText ?? "",
+      contentType: r.contentType ?? "",
+      transportUsed: "native",
+      error: r.error ?? undefined,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      url: targetUrl,
+      bodyText: "",
+      contentType: "",
+      transportUsed: "native",
+      error: err instanceof Error ? err.message : "native fetch failed",
+    };
+  }
+}
+
 /**
- * Fetch a URL using direct / relay / user-proxy transport.
+ * Resolve effective transport: under Tauri, relative user-proxy → native.
+ */
+export function resolveTransportMode(
+  mode: TransportMode,
+  proxyUrl?: string,
+): TransportMode {
+  if (mode === "native") return isTauriRuntime() ? "native" : "user-proxy";
+  if (mode === "user-proxy" && isTauriRuntime()) {
+    const raw = proxyUrl?.trim() || "/api/user-proxy?url={url}";
+    if (isRelativeApiProxy(raw) || !proxyUrl?.trim()) return "native";
+  }
+  return mode;
+}
+
+/**
+ * Fetch a URL using direct / relay / user-proxy / native transport.
  * Builtins may auto-fallback direct → relay on CORS failure.
+ * Under Tauri, CORS-blocked custom sources use Rust reqwest (native).
  */
 export async function transportFetch(
   targetUrl: string,
@@ -72,6 +142,7 @@ export async function transportFetch(
   const timeoutMs = opts.timeoutMs ?? 8000;
   const accept = opts.accept ?? "*/*";
   const relayBase = opts.relayBase ?? "/api/relay";
+  const mode = resolveTransportMode(opts.mode, opts.proxyUrl);
 
   const tryDirect = async (): Promise<FetchResult> => {
     try {
@@ -172,16 +243,11 @@ export async function transportFetch(
   const tryUserProxy = async (): Promise<FetchResult> => {
     const DEV_FALLBACK = "/api/user-proxy?url={url}";
     const raw = opts.proxyUrl?.trim() || DEV_FALLBACK;
-    // Normalize legacy standalone proxy to the Vite same-origin endpoint
     const proxyTemplate =
       /127\.0\.0\.1:8788|localhost:8788/i.test(raw) ? DEV_FALLBACK : raw;
 
-    // Relative /api/* is only served by the Vite (or local) middleware — not GitHub Pages.
-    const isRelativeApi =
-      proxyTemplate.startsWith("/api/") ||
-      proxyTemplate.startsWith("./api/") ||
-      /^api\//.test(proxyTemplate);
-    if (import.meta.env.PROD && isRelativeApi) {
+    const isRelativeApi = isRelativeApiProxy(proxyTemplate);
+    if (import.meta.env.PROD && isRelativeApi && !isTauriRuntime()) {
       return {
         ok: false,
         status: 0,
@@ -196,7 +262,6 @@ export async function transportFetch(
     const first = await fetchViaProxy(proxyTemplate);
     if (first.ok) return first;
 
-    // Pages / static hosts often answer 404 HTML for /api/user-proxy
     if (
       isRelativeApi &&
       first.status === 404 &&
@@ -215,9 +280,24 @@ export async function transportFetch(
     return first;
   };
 
-  if (opts.mode === "user-proxy") return tryUserProxy();
+  if (mode === "native") {
+    if (!isTauriRuntime()) {
+      return {
+        ok: false,
+        status: 0,
+        url: targetUrl,
+        bodyText: "",
+        contentType: "",
+        transportUsed: "native",
+        error: "NATIVE_UNAVAILABLE",
+      };
+    }
+    return tryNativeFetch(targetUrl, timeoutMs, accept);
+  }
 
-  if (opts.mode === "relay") {
+  if (mode === "user-proxy") return tryUserProxy();
+
+  if (mode === "relay") {
     const relay = await tryRelay();
     if (relay.ok) return relay;
     const direct = await tryDirect();
@@ -228,6 +308,10 @@ export async function transportFetch(
   const direct = await tryDirect();
   if (direct.ok) return direct;
   if (direct.error === "CORS_OR_NETWORK") {
+    if (isTauriRuntime()) {
+      const native = await tryNativeFetch(targetUrl, timeoutMs, accept);
+      if (native.ok || native.status > 0) return native;
+    }
     const relay = await tryRelay();
     if (relay.ok || relay.status > 0) return relay;
   }

@@ -37,7 +37,7 @@ export const SourceKindSchema = z.enum([
   "doi-resolver",
 ]);
 
-export const TransportSchema = z.enum(["direct", "relay", "user-proxy"]);
+export const TransportSchema = z.enum(["direct", "relay", "user-proxy", "native"]);
 
 export const ExtractFieldSchema = z.object({
   path: z.string().optional(),

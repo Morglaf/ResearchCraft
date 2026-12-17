@@ -8,6 +8,11 @@
     "build": "pnpm build:wasm && pnpm --filter @researchcraft/web build",
     "build:wasm": "wasm-pack build crates/researchcraft-core --target web --out-dir ../../packages/wasm-core --release",
     "build:relay": "pnpm --filter @researchcraft/relay build",
+    "desktop:dev": "pnpm --filter @researchcraft/desktop dev",
+    "desktop:build": "pnpm --filter @researchcraft/desktop build",
+    "android:init": "pnpm --filter @researchcraft/desktop android:init",
+    "android:dev": "pnpm --filter @researchcraft/desktop android:dev",
+    "android:build": "pnpm --filter @researchcraft/desktop android:build",
     "typecheck": "pnpm --filter @researchcraft/web typecheck && pnpm --filter @researchcraft/source-schema typecheck"
   },
   "engines": {

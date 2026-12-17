@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:tauri": "tsc -b && vite build --base=./",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false"
   },
   "dependencies": {
     "@researchcraft/source-schema": "workspace:*",
+    "@tauri-apps/api": "^2.13.0",
     "researchcraft-core": "workspace:*",
     "idb": "^8.0.2",
     "react": "^19.3.1",

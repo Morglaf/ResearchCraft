@@ -1,0 +1,138 @@
+name: Release native (Win / Linux / macOS)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.1) — assets uploaded to this GitHub Release"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: windows-x64
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            artifact: linux-x64
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact: macos-arm64
+          - os: macos-13
+            target: x86_64-apple-darwin
+            artifact: macos-x64
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }},wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --version 0.13.1 --locked
+
+      - name: Linux WebKit deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Tauri
+        working-directory: apps/desktop
+        run: pnpm exec tauri build --target ${{ matrix.target }}
+
+      - name: Collect artifacts (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force _out | Out-Null
+          $roots = @('target', 'apps/desktop/src-tauri/target')
+          foreach ($root in $roots) {
+            if (-not (Test-Path $root)) { continue }
+            $exe = Get-ChildItem $root -Recurse -Filter researchcraft-desktop.exe -EA SilentlyContinue |
+              Where-Object { $_.FullName -match 'release' } |
+              Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($exe -and -not (Test-Path "_out/ResearchCraft-${{ matrix.artifact }}.exe")) {
+              Copy-Item $exe.FullName "_out/ResearchCraft-${{ matrix.artifact }}.exe"
+            }
+            $nsis = Get-ChildItem $root -Recurse -Filter *.exe -EA SilentlyContinue |
+              Where-Object { $_.FullName -match 'bundle[\\/]nsis' } |
+              Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($nsis -and -not (Test-Path "_out/ResearchCraft-${{ matrix.artifact }}-setup.exe")) {
+              Copy-Item $nsis.FullName "_out/ResearchCraft-${{ matrix.artifact }}-setup.exe"
+            }
+          }
+          Get-ChildItem _out
+
+      - name: Collect artifacts (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p _out
+          for root in target apps/desktop/src-tauri/target; do
+            [ -d "$root" ] || continue
+            find "$root" -type f \( -name 'researchcraft-desktop' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.dmg' -o -name '*.app.tar.gz' \) \
+              | while read -r f; do
+                  case "$f" in
+                    *debug*) continue ;;
+                  esac
+                  base=$(basename "$f")
+                  cp -n "$f" "_out/ResearchCraft-${{ matrix.artifact }}-$base" 2>/dev/null || cp "$f" "_out/ResearchCraft-${{ matrix.artifact }}-$base"
+                done
+            app=$(find "$root" -type d -name 'ResearchCraft.app' 2>/dev/null | head -n1 || true)
+            if [ -n "$app" ] && [ ! -f "_out/ResearchCraft-${{ matrix.artifact }}.app.zip" ]; then
+              if command -v ditto >/dev/null; then
+                ditto -c -k --sequesterRsrc --keepParent "$app" "_out/ResearchCraft-${{ matrix.artifact }}.app.zip"
+              else
+                tar -C "$(dirname "$app")" -czf "_out/ResearchCraft-${{ matrix.artifact }}.app.tar.gz" "$(basename "$app")"
+              fi
+            fi
+          done
+          ls -la _out || true
+
+      - name: Resolve release tag
+        id: tag
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then
+            echo "value=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.value }}
+          files: _out/*
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

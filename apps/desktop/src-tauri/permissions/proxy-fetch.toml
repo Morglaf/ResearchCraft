@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-proxy-fetch"
+description = "Allow the webview to call proxy_fetch for native HTTPS GET"
+commands.allow = ["proxy_fetch"]

@@ -1,0 +1,17 @@
+{
+  "name": "@researchcraft/desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ResearchCraft Tauri 2 shell (desktop + Android)",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "android:init": "tauri android init",
+    "android:dev": "tauri android dev",
+    "android:build": "tauri android build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}
