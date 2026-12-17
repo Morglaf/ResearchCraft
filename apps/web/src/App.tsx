@@ -366,7 +366,11 @@ export default function App() {
                       ` · ${p.count ?? 0} · ${Math.round(p.durationMs ?? 0)} ms`}
                     {p.status === "error" &&
                       ` · ${
-                        p.error === "CORS_OR_NETWORK" ? t("errors.corsHint") : p.error
+                        p.error === "CORS_OR_NETWORK"
+                          ? t("errors.corsHint")
+                          : p.error === "USER_PROXY_UNAVAILABLE"
+                            ? t("errors.userProxyUnavailable")
+                            : p.error
                       }`}
                     {p.transportUsed && ` · ${p.transportUsed}`}
                   </li>

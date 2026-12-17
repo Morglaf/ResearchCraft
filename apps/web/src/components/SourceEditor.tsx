@@ -85,7 +85,11 @@ export function SourceEditor({ initial, onSave, onCancel, t }: Props) {
       if (result.error) {
         setTestMsg(
           `${t("sources.testFail")}: ${
-            result.error === "CORS_OR_NETWORK" ? t("errors.corsHint") : result.error
+            result.error === "CORS_OR_NETWORK"
+              ? t("errors.corsHint")
+              : result.error === "USER_PROXY_UNAVAILABLE"
+                ? t("errors.userProxyUnavailable")
+                : result.error
           }`,
         );
       } else {

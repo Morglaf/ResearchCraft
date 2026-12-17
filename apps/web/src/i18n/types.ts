@@ -105,5 +105,6 @@ export type Messages = {
   errors: {
     searchFailed: string;
     corsHint: string;
+    userProxyUnavailable: string;
   };
 };

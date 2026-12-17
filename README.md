@@ -4,7 +4,7 @@ Client-side bibliographic / academic metasearch (WASM). Built-in open sources (O
 
 **Live demo:** https://morglaf.github.io/ResearchCraft/
 
-> On GitHub Pages there is no `/api/*` relay. OpenAlex / Crossref work directly; arXiv / HAL and HTML custom sources may hit CORS without your own proxy.
+> On GitHub Pages there is no `/api/*` relay or user-proxy. OpenAlex / Crossref work directly; arXiv / HAL and HTML custom sources need `pnpm dev` (local middleware) or an absolute `proxyUrl` in the imported profile.
 
 ## Develop
 

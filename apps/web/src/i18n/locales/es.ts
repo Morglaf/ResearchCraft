@@ -101,6 +101,8 @@ const es: Messages = {
   errors: {
     searchFailed: "Búsqueda imposible",
     corsHint: "Este sitio bloquea el navegador (CORS). Añada un proxyUrl personal.",
+    userProxyUnavailable:
+      "user-proxy local no disponible aquí (p. ej. GitHub Pages). Ejecute pnpm dev, o ponga una proxyUrl absoluta en el perfil importado.",
   },
 };
 

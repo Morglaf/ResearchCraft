@@ -176,8 +176,37 @@ export async function transportFetch(
     const proxyTemplate =
       /127\.0\.0\.1:8788|localhost:8788/i.test(raw) ? DEV_FALLBACK : raw;
 
+    // Relative /api/* is only served by the Vite (or local) middleware — not GitHub Pages.
+    const isRelativeApi =
+      proxyTemplate.startsWith("/api/") ||
+      proxyTemplate.startsWith("./api/") ||
+      /^api\//.test(proxyTemplate);
+    if (import.meta.env.PROD && isRelativeApi) {
+      return {
+        ok: false,
+        status: 0,
+        url: targetUrl,
+        bodyText: "",
+        contentType: "",
+        transportUsed: "user-proxy",
+        error: "USER_PROXY_UNAVAILABLE",
+      };
+    }
+
     const first = await fetchViaProxy(proxyTemplate);
     if (first.ok) return first;
+
+    // Pages / static hosts often answer 404 HTML for /api/user-proxy
+    if (
+      isRelativeApi &&
+      first.status === 404 &&
+      /<!DOCTYPE html|<html|File not found|404/i.test(first.bodyText.slice(0, 500))
+    ) {
+      return {
+        ...first,
+        error: "USER_PROXY_UNAVAILABLE",
+      };
+    }
 
     if (proxyTemplate !== DEV_FALLBACK) {
       const fallback = await fetchViaProxy(DEV_FALLBACK);
