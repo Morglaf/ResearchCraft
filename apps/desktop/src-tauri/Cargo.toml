@@ -1,6 +1,6 @@
 [package]
 name = "researchcraft-desktop"
-version = "0.1.3"
+version = "0.1.4"
 description = "ResearchCraft native shell (Tauri 2)"
 authors = ["ResearchCraft"]
 edition = "2021"
