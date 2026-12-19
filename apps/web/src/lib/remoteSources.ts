@@ -29,6 +29,43 @@ export async function importRemotePack(
   return mergeRemotePack(ref, pack.version, pack.profiles, existing);
 }
 
+export async function mergeInstalledPack(
+  version: string,
+  remoteProfiles: SourceProfile[],
+  existing: SourceProfile[],
+): Promise<RemoteSyncResult> {
+  const byId = indexById(existing);
+  const updatedIds: string[] = [];
+  const addedIds: string[] = [];
+  const next = [...existing];
+
+  for (const remote of remoteProfiles) {
+    const previous = byId.get(remote.id);
+    if (previous && !isNewerVersion(version, previous.remoteVersion)) {
+      continue;
+    }
+    const stamped: SourceProfile = {
+      ...remote,
+      enabled: previous?.enabled ?? remote.enabled,
+      remoteUrl: previous?.remoteUrl,
+      remoteId: previous?.remoteId,
+      remoteVersion: version || previous?.remoteVersion,
+      remoteMissing: false,
+    };
+    await saveSource(stamped);
+    const idx = next.findIndex((source) => source.id === stamped.id);
+    if (idx >= 0) {
+      next[idx] = stamped;
+      updatedIds.push(stamped.id);
+    } else {
+      next.push(stamped);
+      addedIds.push(stamped.id);
+    }
+  }
+
+  return { sources: next, updatedIds, addedIds, missingIds: [] };
+}
+
 export async function mergeRemotePack(
   ref: GreasyForkRef,
   version: string,

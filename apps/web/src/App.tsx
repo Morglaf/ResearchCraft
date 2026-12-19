@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Notice, SourceProfile } from "@researchcraft/source-schema";
 import { FiltersBar } from "./components/FiltersBar";
 import { HelpPage } from "./components/HelpPage";
@@ -12,6 +12,7 @@ import {
   addHistory,
   deleteSource,
   ensureBuiltinSources,
+  getDb,
   getPreferences,
   listFavorites,
   listHistory,
@@ -24,9 +25,19 @@ import {
   type ThemeMode,
 } from "./lib/db";
 import { applyFilters, EMPTY_FILTERS, type ResultFilters } from "./lib/filters";
-import { importRemotePack, refreshRemoteSources, updateRemoteSource } from "./lib/remoteSources";
+import { profilesFromPack } from "./lib/greasyfork";
+import {
+  importRemotePack,
+  mergeInstalledPack,
+  refreshRemoteSources,
+  updateRemoteSource,
+} from "./lib/remoteSources";
 import { searchAll, type SearchProgress } from "./lib/search";
-import { detectUserscriptBridge } from "./lib/userscriptBridge";
+import {
+  BRIDGE_CHANNEL,
+  readUserscriptBridge,
+  type BridgePack,
+} from "./lib/userscriptBridge";
 import "./App.css";
 
 type Tab = "search" | "library" | "sources" | "help";
@@ -55,6 +66,46 @@ function applyTheme(theme: ThemeMode) {
   document.documentElement.dataset.theme = resolveTheme(theme);
 }
 
+let installedPackQueue = Promise.resolve();
+
+function importInstalledPack(
+  pack: BridgePack,
+  currentSources: SourceProfile[],
+  currentPrefs: Preferences,
+  onPrefs: (prefs: Preferences) => void,
+): Promise<SourceProfile[]> {
+  const run = installedPackQueue.then(async () => {
+    if (pack.pack == null) return currentSources;
+    try {
+      const latestSources = await (await getDb()).getAll("sources");
+      const latestPrefs = await getPreferences();
+      const installed = profilesFromPack(pack.pack, pack.parseCode);
+      const merged = await mergeInstalledPack(
+        pack.version ?? "0",
+        installed.profiles,
+        latestSources.length > 0 ? latestSources : currentSources,
+      );
+      if (merged.addedIds.length > 0) {
+        const active = [...latestPrefs.activeSourceIds];
+        for (const id of merged.addedIds) {
+          if (!active.includes(id)) active.push(id);
+        }
+        const nextPrefs = { ...latestPrefs, activeSourceIds: active };
+        onPrefs(nextPrefs);
+        await setPreferences(nextPrefs);
+      }
+      return merged.sources;
+    } catch {
+      return currentSources;
+    }
+  });
+  installedPackQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
 export default function App() {
   const [tab, setTab] = useState<Tab>("search");
   const [query, setQuery] = useState("");
@@ -72,6 +123,11 @@ export default function App() {
   const [importUrl, setImportUrl] = useState("");
   const [sourceMsg, setSourceMsg] = useState<string | null>(null);
   const [bridgeReady, setBridgeReady] = useState(false);
+  const sourcesRef = useRef(sources);
+  const prefsRef = useRef(prefs);
+  const pendingPackRef = useRef<BridgePack | null>(null);
+  sourcesRef.current = sources;
+  prefsRef.current = prefs;
 
   const locale = resolveLocale(prefs?.locale ?? "auto");
   const t = useMemo(() => createTranslator(locale), [locale]);
@@ -93,9 +149,59 @@ export default function App() {
       applyTheme(p.theme);
       document.documentElement.lang = resolveLocale(p.locale);
       const refreshed = await refreshRemoteSources(src);
-      setSources(refreshed.sources);
-      setBridgeReady(await detectUserscriptBridge());
+      let nextSources = refreshed.sources;
+      let bridge = await readUserscriptBridge();
+      if (!bridge.ready) {
+        await new Promise((resolve) => window.setTimeout(resolve, 250));
+        bridge = await readUserscriptBridge();
+      }
+      const pack = bridge.pack?.pack ? bridge.pack : pendingPackRef.current;
+      if (pack?.pack) {
+        nextSources = await importInstalledPack(pack, nextSources, p, (nextPrefs) => {
+          prefsRef.current = nextPrefs;
+          setPrefs(nextPrefs);
+        });
+      }
+      setSources(nextSources);
+      setBridgeReady(bridge.ready || Boolean(pack?.pack));
     })();
+  }, []);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window && event.origin !== window.location.origin) return;
+      const data = event.data as
+        | (BridgePack & { channel?: string; type?: string })
+        | null;
+      if (!data || data.channel !== BRIDGE_CHANNEL) return;
+      if (data.type !== "hello" && data.type !== "pong") return;
+      setBridgeReady(true);
+      if (data.pack == null) return;
+      const pack: BridgePack = {
+        version: data.version,
+        pack: data.pack,
+        parseCode: data.parseCode,
+      };
+      const currentPrefs = prefsRef.current;
+      if (!currentPrefs) {
+        pendingPackRef.current = pack;
+        return;
+      }
+      void importInstalledPack(
+        pack,
+        sourcesRef.current,
+        currentPrefs,
+        (nextPrefs) => {
+          prefsRef.current = nextPrefs;
+          setPrefs(nextPrefs);
+        },
+      ).then((nextSources) => {
+        sourcesRef.current = nextSources;
+        setSources(nextSources);
+      });
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
   }, []);
 
   useEffect(() => {
@@ -398,7 +504,26 @@ export default function App() {
             className={tab === id ? "active" : ""}
             onClick={() => {
               setTab(id);
-              if (id === "sources") void detectUserscriptBridge().then(setBridgeReady);
+              if (id === "sources") {
+                void readUserscriptBridge().then((bridge) => {
+                  setBridgeReady(bridge.ready);
+                  const currentPrefs = prefsRef.current;
+                  if (bridge.pack?.pack && currentPrefs) {
+                    void importInstalledPack(
+                      bridge.pack,
+                      sourcesRef.current,
+                      currentPrefs,
+                      (nextPrefs) => {
+                        prefsRef.current = nextPrefs;
+                        setPrefs(nextPrefs);
+                      },
+                    ).then((nextSources) => {
+                      sourcesRef.current = nextSources;
+                      setSources(nextSources);
+                    });
+                  }
+                });
+              }
             }}
           >
             {label}

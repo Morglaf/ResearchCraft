@@ -242,12 +242,11 @@ function extractNamedFunction(code: string, name: string): string | undefined {
   return undefined;
 }
 
-export function parseUserscript(code: string): ParsedUserscript {
-  const header = parseUserscriptHeader(code);
-  const payload = extractPackJson(code);
+export function profilesFromPack(
+  payload: unknown,
+  parseCode?: string,
+): { profiles: SourceProfile[]; parseIds: string[] } {
   const extracted = extractProfiles(payload);
-  const parseCode = extractNamedFunction(code, "parse");
-
   const profiles: SourceProfile[] = [];
   for (const item of extracted.profiles) {
     if (!item || typeof item !== "object") continue;
@@ -271,10 +270,19 @@ export function parseUserscript(code: string): ParsedUserscript {
     throw new Error("Aucun profil utilisable dans le script");
   }
 
+  return { profiles, parseIds: extracted.parseIds };
+}
+
+export function parseUserscript(code: string): ParsedUserscript {
+  const header = parseUserscriptHeader(code);
+  const payload = extractPackJson(code);
+  const parseCode = extractNamedFunction(code, "parse");
+  const extracted = profilesFromPack(payload, parseCode);
+
   return {
     version: header.version,
     name: header.name,
-    profiles,
+    profiles: extracted.profiles,
     parseCode,
     parseIds: extracted.parseIds,
   };

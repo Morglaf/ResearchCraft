@@ -2,6 +2,13 @@ import type { FetchResult } from "./transport";
 
 export const BRIDGE_DATASET_KEY = "spfBridge";
 export const BRIDGE_CHANNEL = "spf";
+export const BRIDGE_WINDOW_KEY = "__spfBridge";
+
+export type BridgePack = {
+  version?: string;
+  pack?: unknown;
+  parseCode?: string;
+};
 
 type BridgeRequest = {
   channel: typeof BRIDGE_CHANNEL;
@@ -12,7 +19,7 @@ type BridgeRequest = {
   accept?: string;
 };
 
-type BridgeResponse = {
+type BridgeResponse = BridgePack & {
   channel?: string;
   type?: string;
   id?: string;
@@ -24,20 +31,34 @@ type BridgeResponse = {
   error?: string;
 };
 
-let pingCache: { at: number; ok: boolean } | null = null;
+type WindowBridge = BridgePack & { ready?: boolean };
+
+let pingCache: { at: number; ok: boolean; pack: BridgePack | null } | null =
+  null;
 
 function datasetReady(): boolean {
   return document.documentElement?.dataset?.[BRIDGE_DATASET_KEY] === "1";
+}
+
+function windowBridge(): WindowBridge | null {
+  const value = (window as unknown as Record<string, unknown>)[BRIDGE_WINDOW_KEY];
+  if (!value || typeof value !== "object") return null;
+  return value as WindowBridge;
 }
 
 function nextId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function sameOriginMessage(event: MessageEvent): boolean {
+  if (event.source === window) return true;
+  return event.origin === window.location.origin;
+}
+
 function waitForMessage(
   id: string,
   timeoutMs: number,
-  expectedType: "pong" | "fetch-result",
+  expectedType: "pong" | "fetch-result" | "hello",
 ): Promise<BridgeResponse | null> {
   return new Promise((resolve) => {
     const timer = window.setTimeout(() => {
@@ -46,10 +67,11 @@ function waitForMessage(
     }, timeoutMs);
 
     function onMessage(event: MessageEvent) {
-      if (event.source !== window) return;
+      if (!sameOriginMessage(event)) return;
       const data = event.data as BridgeResponse | null;
-      if (!data || data.channel !== BRIDGE_CHANNEL || data.id !== id) return;
+      if (!data || data.channel !== BRIDGE_CHANNEL) return;
       if (data.type !== expectedType) return;
+      if (expectedType !== "hello" && data.id !== id) return;
       window.clearTimeout(timer);
       window.removeEventListener("message", onMessage);
       resolve(data);
@@ -63,25 +85,54 @@ function postToBridge(message: BridgeRequest) {
   window.postMessage(message, "*");
 }
 
-export async function detectUserscriptBridge(
-  timeoutMs = 350,
-): Promise<boolean> {
+function packFrom(value: BridgePack | WindowBridge | null): BridgePack | null {
+  if (!value) return null;
+  if (value.pack == null && !value.parseCode && !value.version) return null;
+  return {
+    version: value.version,
+    pack: value.pack,
+    parseCode: value.parseCode,
+  };
+}
+
+export async function readUserscriptBridge(
+  timeoutMs = 1200,
+): Promise<{ ready: boolean; pack: BridgePack | null }> {
   if (typeof window === "undefined" || typeof document === "undefined") {
-    return false;
+    return { ready: false, pack: null };
   }
-  if (pingCache && Date.now() - pingCache.at < 2000) return pingCache.ok;
-
-  if (!datasetReady()) {
-    return false;
+  if (pingCache?.ok && Date.now() - pingCache.at < 1500) {
+    return { ready: true, pack: pingCache.pack };
   }
 
+  const exposed = windowBridge();
+  if (exposed?.ready || datasetReady() || exposed?.pack) {
+    const id = nextId();
+    const pending = waitForMessage(id, timeoutMs, "pong");
+    postToBridge({ channel: BRIDGE_CHANNEL, type: "ping", id });
+    const reply = await pending;
+    const pack = packFrom(reply) ?? packFrom(exposed);
+    const ok = Boolean(reply && reply.type === "pong") || Boolean(exposed?.ready);
+    pingCache = { at: Date.now(), ok, pack };
+    return { ready: ok, pack };
+  }
+
+  const helloWait = waitForMessage("", Math.min(timeoutMs, 400), "hello");
   const id = nextId();
-  const pending = waitForMessage(id, timeoutMs, "pong");
+  const pongWait = waitForMessage(id, timeoutMs, "pong");
   postToBridge({ channel: BRIDGE_CHANNEL, type: "ping", id });
-  const reply = await pending;
-  const ok = Boolean(reply && reply.type === "pong");
-  pingCache = { at: Date.now(), ok };
-  return ok;
+  const [hello, pong] = await Promise.all([helloWait, pongWait]);
+  const reply = pong ?? hello;
+  const pack = packFrom(reply) ?? packFrom(windowBridge());
+  const ok = Boolean(reply) || Boolean(windowBridge()?.ready) || datasetReady();
+  pingCache = { at: Date.now(), ok, pack };
+  return { ready: ok, pack };
+}
+
+export async function detectUserscriptBridge(
+  timeoutMs = 1200,
+): Promise<boolean> {
+  return (await readUserscriptBridge(timeoutMs)).ready;
 }
 
 export async function userscriptFetch(
