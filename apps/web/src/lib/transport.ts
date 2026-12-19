@@ -1,5 +1,6 @@
 import type { TransportMode } from "@researchcraft/source-schema";
 import { isTauriRuntime } from "./tauriRuntime";
+import { detectUserscriptBridge, userscriptFetch } from "./userscriptBridge";
 
 export type FetchResult = {
   ok: boolean;
@@ -123,6 +124,7 @@ export function resolveTransportMode(
   proxyUrl?: string,
 ): TransportMode {
   if (mode === "native") return isTauriRuntime() ? "native" : "user-proxy";
+  if (mode === "userscript") return isTauriRuntime() ? "native" : "userscript";
   if (mode === "user-proxy" && isTauriRuntime()) {
     const raw = proxyUrl?.trim() || "/api/user-proxy?url={url}";
     if (isRelativeApiProxy(raw) || !proxyUrl?.trim()) return "native";
@@ -143,6 +145,14 @@ export async function transportFetch(
   const accept = opts.accept ?? "*/*";
   const relayBase = opts.relayBase ?? "/api/relay";
   const mode = resolveTransportMode(opts.mode, opts.proxyUrl);
+
+  if (!isTauriRuntime()) {
+    const bridgeReady = await detectUserscriptBridge();
+    if (bridgeReady) {
+      const viaBridge = await userscriptFetch(targetUrl, timeoutMs, accept);
+      if (viaBridge.ok || viaBridge.status > 0) return viaBridge;
+    }
+  }
 
   const tryDirect = async (): Promise<FetchResult> => {
     try {
@@ -293,6 +303,14 @@ export async function transportFetch(
       };
     }
     return tryNativeFetch(targetUrl, timeoutMs, accept);
+  }
+
+  if (mode === "userscript") {
+    const bridged = await userscriptFetch(targetUrl, timeoutMs, accept);
+    if (bridged.ok || bridged.status > 0) return bridged;
+    const fallback = await tryDirect();
+    if (fallback.ok) return fallback;
+    return bridged.error ? bridged : fallback;
   }
 
   if (mode === "user-proxy") return tryUserProxy();

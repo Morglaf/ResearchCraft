@@ -34,6 +34,8 @@ const de: Messages = {
     sourcesBody: "OpenAlex, Crossref, arXiv und HAL sind integriert. Eigene Quellen (JSON, HTML, OPDS, Skripte) im Tab Quellen — Import/Export möglich.",
     profilesTitle: "Importierte Profile",
     profilesBody: "Ein JSON-Profil kann Pagination, queryRewrite (langMap + append) und Extraktoren definieren. Keine Drittanbieter-Spiegel in der App — nur lokal importierte Dateien.",
+    remoteTitle: "Remote-Updates",
+    remoteBody: "Eine GreasyFork-Skript-URL kann ein oder mehrere Profile liefern. Die App liest die veröffentlichte Version und aktualisiert Extraktoren oder parse. Wenn ein installiertes Skript eine Fetch-Brücke bereitstellt, können CORS-gesperrte Kataloge im Browser gelesen werden.",
     privacyTitle: "Lokale Daten",
     privacyBody: "Verlauf, Favoriten, Einstellungen und Quellenprofile liegen nur in IndexedDB auf diesem Gerät.",
   },
@@ -68,6 +70,15 @@ const de: Messages = {
     edit: "Bearbeiten",
     remove: "Löschen",
     import: "JSON importieren",
+    importUrl: "Skript-URL",
+    importUrlPlaceholder: "https://update.greasyfork.org/scripts/123456.user.js",
+    importUrlAction: "URL importieren",
+    update: "Aktualisieren",
+    remoteVersion: "Version {v}",
+    remoteMissing: "fehlt im Remote-Paket",
+    bridgeOn: "Fetch-Brücke erkannt",
+    bridgeOff: "Fetch-Brücke fehlt",
+    installScript: "Skript installieren",
     export: "Exportieren",
     save: "Speichern",
     cancel: "Abbrechen",
@@ -85,7 +96,7 @@ const de: Messages = {
     testQuery: "Testabfrage",
     testOk: "Test OK — {n} Treffer",
     testFail: "Test fehlgeschlagen",
-    lede: "Kataloge oder APIs per JSON-Profil hinzufügen. Bei CORS eigene proxyUrl angeben.",
+    lede: "Kataloge oder APIs per JSON-Profil oder Skript-URL hinzufügen. Bei CORS eigene proxyUrl angeben oder das verknüpfte Skript installieren.",
     noCustom: "Keine eigenen Quellen.",
   },
   theme: {
@@ -101,6 +112,8 @@ const de: Messages = {
   errors: {
     searchFailed: "Suche fehlgeschlagen",
     corsHint: "Diese Seite blockiert den Browser (CORS). Persönliche proxyUrl hinzufügen.",
+    corsHintRemote: "Diese Seite blockiert den Browser (CORS). Installieren Sie das verknüpfte Skript oder fügen Sie eine persönliche proxyUrl hinzu.",
+    remoteImportFailed: "URL konnte nicht importiert werden",
     userProxyUnavailable:
       "Lokaler user-proxy hier nicht verfügbar (z. B. GitHub Pages). pnpm dev, die native App, oder absolute proxyUrl im Profil.",
     nativeUnavailable:

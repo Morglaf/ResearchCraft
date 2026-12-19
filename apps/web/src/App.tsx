@@ -24,7 +24,9 @@ import {
   type ThemeMode,
 } from "./lib/db";
 import { applyFilters, EMPTY_FILTERS, type ResultFilters } from "./lib/filters";
+import { importRemotePack, refreshRemoteSources, updateRemoteSource } from "./lib/remoteSources";
 import { searchAll, type SearchProgress } from "./lib/search";
+import { detectUserscriptBridge } from "./lib/userscriptBridge";
 import "./App.css";
 
 type Tab = "search" | "library" | "sources" | "help";
@@ -67,6 +69,9 @@ export default function App() {
   const [favorites, setFavorites] = useState<FavoriteEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<SourceProfile | null | "new">(null);
+  const [importUrl, setImportUrl] = useState("");
+  const [sourceMsg, setSourceMsg] = useState<string | null>(null);
+  const [bridgeReady, setBridgeReady] = useState(false);
 
   const locale = resolveLocale(prefs?.locale ?? "auto");
   const t = useMemo(() => createTranslator(locale), [locale]);
@@ -87,6 +92,9 @@ export default function App() {
       setFavIds(new Set(f.map((x) => x.id)));
       applyTheme(p.theme);
       document.documentElement.lang = resolveLocale(p.locale);
+      const refreshed = await refreshRemoteSources(src);
+      setSources(refreshed.sources);
+      setBridgeReady(await detectUserscriptBridge());
     })();
   }, []);
 
@@ -242,6 +250,49 @@ export default function App() {
     await refreshSources();
   };
 
+  const activateIds = async (ids: string[]) => {
+    if (!prefs || ids.length === 0) return;
+    const next = [...prefs.activeSourceIds];
+    for (const id of ids) {
+      if (!next.includes(id)) next.push(id);
+    }
+    await updatePrefs({ activeSourceIds: next });
+  };
+
+  const importFromUrl = async () => {
+    setSourceMsg(null);
+    try {
+      const result = await importRemotePack(importUrl, sources);
+      setSources(result.sources);
+      await activateIds([...result.addedIds, ...result.updatedIds]);
+      setImportUrl("");
+      setSourceMsg(
+        String(result.addedIds.length + result.updatedIds.length),
+      );
+    } catch (err) {
+      setSourceMsg(
+        `${t("errors.remoteImportFailed")}: ${
+          err instanceof Error ? err.message : "error"
+        }`,
+      );
+    }
+  };
+
+  const updateOneRemote = async (source: SourceProfile) => {
+    setSourceMsg(null);
+    try {
+      const result = await updateRemoteSource(source, sources);
+      setSources(result.sources);
+      await activateIds(result.addedIds);
+    } catch (err) {
+      setSourceMsg(
+        `${t("errors.remoteImportFailed")}: ${
+          err instanceof Error ? err.message : "error"
+        }`,
+      );
+    }
+  };
+
   if (!prefs) return null;
 
   const themeResolved = resolveTheme(prefs.theme);
@@ -345,7 +396,10 @@ export default function App() {
             key={id}
             type="button"
             className={tab === id ? "active" : ""}
-            onClick={() => setTab(id)}
+            onClick={() => {
+              setTab(id);
+              if (id === "sources") void detectUserscriptBridge().then(setBridgeReady);
+            }}
           >
             {label}
           </button>
@@ -367,7 +421,11 @@ export default function App() {
                     {p.status === "error" &&
                       ` · ${
                         p.error === "CORS_OR_NETWORK"
-                          ? t("errors.corsHint")
+                          ? t(
+                              sources.find((s) => s.id === p.sourceId)?.remoteUrl
+                                ? "errors.corsHintRemote"
+                                : "errors.corsHint",
+                            )
                           : p.error === "USER_PROXY_UNAVAILABLE"
                             ? t("errors.userProxyUnavailable")
                             : p.error === "NATIVE_UNAVAILABLE"
@@ -491,6 +549,9 @@ export default function App() {
         {tab === "sources" && (
           <section className="sources-panel">
             <p className="lede-sm">{t("sources.lede")}</p>
+            <p className="lede-sm">
+              {bridgeReady ? t("sources.bridgeOn") : t("sources.bridgeOff")}
+            </p>
 
             <div className="toolbar">
               <h2>{t("sources.custom")}</h2>
@@ -517,6 +578,25 @@ export default function App() {
               </div>
             </div>
 
+            <form
+              className="import-url-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void importFromUrl();
+              }}
+            >
+              <input
+                value={importUrl}
+                onChange={(e) => setImportUrl(e.target.value)}
+                placeholder={t("sources.importUrlPlaceholder")}
+                aria-label={t("sources.importUrl")}
+              />
+              <button type="submit" disabled={!importUrl.trim()}>
+                {t("sources.importUrlAction")}
+              </button>
+            </form>
+            {sourceMsg && <p className="banner">{sourceMsg}</p>}
+
             {editing && (
               <SourceEditor
                 initial={editing === "new" ? null : editing}
@@ -536,12 +616,32 @@ export default function App() {
                   <span>
                     {s.kind} · {s.transport} ·{" "}
                     {s.enabled ? t("sources.enabled") : t("sources.disabled")}
+                    {s.remoteVersion
+                      ? ` · ${t("sources.remoteVersion", { v: s.remoteVersion })}`
+                      : ""}
+                    {s.remoteMissing ? ` · ${t("sources.remoteMissing")}` : ""}
                   </span>
                   <code>{s.request?.urlTemplate}</code>
+                  {s.remoteUrl && <code>{s.remoteUrl}</code>}
                   <div className="row-actions">
                     <button type="button" onClick={() => setEditing(s)}>
                       {t("sources.edit")}
                     </button>
+                    {s.remoteUrl && (
+                      <button type="button" onClick={() => void updateOneRemote(s)}>
+                        {t("sources.update")}
+                      </button>
+                    )}
+                    {s.remoteUrl && (
+                      <a
+                        className="file-btn"
+                        href={s.remoteUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {t("sources.installScript")}
+                      </a>
+                    )}
                     <button type="button" onClick={() => void onDeleteCustom(s.id)}>
                       {t("sources.remove")}
                     </button>

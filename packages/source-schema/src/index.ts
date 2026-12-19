@@ -37,7 +37,13 @@ export const SourceKindSchema = z.enum([
   "doi-resolver",
 ]);
 
-export const TransportSchema = z.enum(["direct", "relay", "user-proxy", "native"]);
+export const TransportSchema = z.enum([
+  "direct",
+  "relay",
+  "user-proxy",
+  "native",
+  "userscript",
+]);
 
 export const ExtractFieldSchema = z.object({
   path: z.string().optional(),
@@ -100,6 +106,12 @@ export const SourceProfileSchema = z.object({
   /** Profile-defined query rewrite (templates in JSON, no site hardcoding in core) */
   queryRewrite: QueryRewriteSchema.optional(),
   pagination: PaginationSchema.optional(),
+  /** Canonical GreasyFork .user.js URL this profile was imported from */
+  remoteUrl: z.string().optional(),
+  remoteId: z.string().optional(),
+  remoteVersion: z.string().optional(),
+  /** True when the remote pack no longer contains this profile id */
+  remoteMissing: z.boolean().optional(),
 });
 
 export type SourceProfile = z.infer<typeof SourceProfileSchema>;

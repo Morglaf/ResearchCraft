@@ -38,6 +38,8 @@ export type Messages = {
     sourcesBody: string;
     profilesTitle: string;
     profilesBody: string;
+    remoteTitle: string;
+    remoteBody: string;
     privacyTitle: string;
     privacyBody: string;
   };
@@ -72,6 +74,15 @@ export type Messages = {
     edit: string;
     remove: string;
     import: string;
+    importUrl: string;
+    importUrlPlaceholder: string;
+    importUrlAction: string;
+    update: string;
+    remoteVersion: string;
+    remoteMissing: string;
+    bridgeOn: string;
+    bridgeOff: string;
+    installScript: string;
     export: string;
     save: string;
     cancel: string;
@@ -105,7 +116,9 @@ export type Messages = {
   errors: {
     searchFailed: string;
     corsHint: string;
+    corsHintRemote: string;
     userProxyUnavailable: string;
     nativeUnavailable: string;
+    remoteImportFailed: string;
   };
 };

@@ -34,6 +34,8 @@ const es: Messages = {
     sourcesBody: "OpenAlex, Crossref, arXiv y HAL van integradas. Añada fuentes custom (JSON, HTML, OPDS, scripts) en Fuentes — import/export disponible.",
     profilesTitle: "Perfiles importados",
     profilesBody: "Un JSON puede definir paginación, queryRewrite (langMap + append) y extractores. Ningún espejo de terceros viene en la app: solo lo que importe localmente.",
+    remoteTitle: "Actualización remota",
+    remoteBody: "Una URL de script de GreasyFork puede aportar uno o varios perfiles. La app relee la versión publicada y actualiza extractores o parse. Si un script instalado expone un puente de fetch, los catálogos bloqueados por CORS pueden leerse en el navegador.",
     privacyTitle: "Datos locales",
     privacyBody: "Historial, favoritos, preferencias y perfiles de fuentes quedan en IndexedDB solo en este dispositivo.",
   },
@@ -68,6 +70,15 @@ const es: Messages = {
     edit: "Editar",
     remove: "Eliminar",
     import: "Importar JSON",
+    importUrl: "URL del script",
+    importUrlPlaceholder: "https://update.greasyfork.org/scripts/123456.user.js",
+    importUrlAction: "Importar URL",
+    update: "Actualizar",
+    remoteVersion: "versión {v}",
+    remoteMissing: "ausente del pack remoto",
+    bridgeOn: "Puente de fetch detectado",
+    bridgeOff: "Puente de fetch ausente",
+    installScript: "Instalar el script",
     export: "Exportar",
     save: "Guardar",
     cancel: "Cancelar",
@@ -85,7 +96,7 @@ const es: Messages = {
     testQuery: "Consulta de prueba",
     testOk: "Prueba OK — {n} registro(s)",
     testFail: "Prueba fallida",
-    lede: "Añada catálogos o APIs con un perfil JSON. Si CORS bloquea, indique su proxyUrl.",
+    lede: "Añada catálogos o APIs con un perfil JSON o una URL de script. Si CORS bloquea, indique su proxyUrl o instale el script vinculado.",
     noCustom: "Sin fuentes personalizadas.",
   },
   theme: {
@@ -101,6 +112,8 @@ const es: Messages = {
   errors: {
     searchFailed: "Búsqueda imposible",
     corsHint: "Este sitio bloquea el navegador (CORS). Añada un proxyUrl personal.",
+    corsHintRemote: "Este sitio bloquea el navegador (CORS). Instale el script vinculado a esta fuente, o añada un proxyUrl personal.",
+    remoteImportFailed: "No se pudo importar esa URL",
     userProxyUnavailable:
       "user-proxy local no disponible aquí (p. ej. GitHub Pages). Ejecute pnpm dev, la app nativa, o una proxyUrl absoluta en el perfil.",
     nativeUnavailable:

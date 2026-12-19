@@ -34,6 +34,8 @@ const fr: Messages = {
     sourcesBody: "OpenAlex, Crossref, arXiv et HAL sont intégrés. Ajoutez des sources custom (JSON, HTML, OPDS, scripts) via l’onglet Sources — import/export possible.",
     profilesTitle: "Profils importés",
     profilesBody: "Un JSON peut définir pagination, queryRewrite (langMap + append) et extracteurs. Aucun miroir tiers n’est embarqué dans l’app : tout reste dans vos fichiers locaux importés.",
+    remoteTitle: "Mise à jour distante",
+    remoteBody: "Une URL de script GreasyFork peut fournir un ou plusieurs profils. L’app relit la version publiée et met à jour les extracteurs ou le parse. Si un script installé expose un pont de fetch, les catalogues bloqués par CORS peuvent être lus dans le navigateur.",
     privacyTitle: "Données locales",
     privacyBody: "Historique, favoris, préférences et profils de sources sont stockés dans IndexedDB sur cet appareil uniquement.",
   },
@@ -68,6 +70,15 @@ const fr: Messages = {
     edit: "Modifier",
     remove: "Supprimer",
     import: "Importer JSON",
+    importUrl: "URL du script",
+    importUrlPlaceholder: "https://update.greasyfork.org/scripts/123456.user.js",
+    importUrlAction: "Importer l’URL",
+    update: "Mettre à jour",
+    remoteVersion: "version {v}",
+    remoteMissing: "absent du pack distant",
+    bridgeOn: "Pont de fetch détecté",
+    bridgeOff: "Pont de fetch absent",
+    installScript: "Installer le script",
     export: "Exporter",
     save: "Enregistrer",
     cancel: "Annuler",
@@ -85,7 +96,7 @@ const fr: Messages = {
     testQuery: "Requête de test",
     testOk: "Test réussi — {n} notice(s)",
     testFail: "Échec du test",
-    lede: "Ajoutez des catalogues ou APIs via un profil JSON. En cas de blocage CORS, indiquez votre proxyUrl.",
+    lede: "Ajoutez des catalogues ou APIs via un profil JSON ou une URL de script. En cas de blocage CORS, indiquez votre proxyUrl ou installez le script lié.",
     noCustom: "Aucune source personnalisée.",
   },
   theme: {
@@ -101,6 +112,8 @@ const fr: Messages = {
   errors: {
     searchFailed: "Recherche impossible",
     corsHint: "Ce site bloque le navigateur (CORS). Ajoutez un proxyUrl personnel.",
+    corsHintRemote: "Ce site bloque le navigateur (CORS). Installez le script lié à cette source, ou ajoutez un proxyUrl personnel.",
+    remoteImportFailed: "Import de l’URL impossible",
     userProxyUnavailable:
       "user-proxy local indisponible ici (ex. GitHub Pages). Lancez pnpm dev, l’app native, ou mettez une proxyUrl absolue dans le profil importé.",
     nativeUnavailable:

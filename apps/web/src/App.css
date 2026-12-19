@@ -373,6 +373,43 @@ body {
   flex-wrap: wrap;
 }
 
+.import-url-row {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.9rem;
+}
+
+.import-url-row input {
+  flex: 1 1 16rem;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+}
+
+.import-url-row button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.import-url-row button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.row-actions a.file-btn {
+  text-decoration: none;
+}
+
 .toolbar button,
 .notice button,
 .row-actions button,

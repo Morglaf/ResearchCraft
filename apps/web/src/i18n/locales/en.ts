@@ -34,6 +34,8 @@ const en: Messages = {
     sourcesBody: "OpenAlex, Crossref, arXiv and HAL are built in. Add custom sources (JSON, HTML, OPDS, scripts) from the Sources tab — import/export supported.",
     profilesTitle: "Imported profiles",
     profilesBody: "A JSON profile can define pagination, queryRewrite (langMap + append) and extractors. No third-party mirrors ship in the app — only what you import locally.",
+    remoteTitle: "Remote updates",
+    remoteBody: "A GreasyFork script URL can provide one or more profiles. The app rereads the published version and updates extractors or parse. If an installed script exposes a fetch bridge, catalogues blocked by CORS can be read in the browser.",
     privacyTitle: "Local data",
     privacyBody: "History, favorites, preferences and source profiles stay in IndexedDB on this device only.",
   },
@@ -68,6 +70,15 @@ const en: Messages = {
     edit: "Edit",
     remove: "Delete",
     import: "Import JSON",
+    importUrl: "Script URL",
+    importUrlPlaceholder: "https://update.greasyfork.org/scripts/123456.user.js",
+    importUrlAction: "Import URL",
+    update: "Update",
+    remoteVersion: "version {v}",
+    remoteMissing: "missing from remote pack",
+    bridgeOn: "Fetch bridge detected",
+    bridgeOff: "Fetch bridge absent",
+    installScript: "Install script",
     export: "Export",
     save: "Save",
     cancel: "Cancel",
@@ -85,7 +96,7 @@ const en: Messages = {
     testQuery: "Test query",
     testOk: "Test OK — {n} record(s)",
     testFail: "Test failed",
-    lede: "Add catalogues or APIs via a JSON profile. If CORS blocks access, set your own proxyUrl.",
+    lede: "Add catalogues or APIs via a JSON profile or a script URL. If CORS blocks access, set your own proxyUrl or install the linked script.",
     noCustom: "No custom sources yet.",
   },
   theme: {
@@ -101,6 +112,8 @@ const en: Messages = {
   errors: {
     searchFailed: "Search failed",
     corsHint: "This site blocks the browser (CORS). Add a personal proxyUrl.",
+    corsHintRemote: "This site blocks the browser (CORS). Install the script linked to this source, or add a personal proxyUrl.",
+    remoteImportFailed: "Could not import that URL",
     userProxyUnavailable:
       "Local user-proxy is not available here (e.g. GitHub Pages). Run pnpm dev, the native app, or set an absolute proxyUrl in the imported profile.",
     nativeUnavailable:

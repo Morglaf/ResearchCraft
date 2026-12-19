@@ -20,6 +20,9 @@ export function HelpPage({ t }: Props) {
       <h3>{t("help.profilesTitle")}</h3>
       <p>{t("help.profilesBody")}</p>
 
+      <h3>{t("help.remoteTitle")}</h3>
+      <p>{t("help.remoteBody")}</p>
+
       <h3>{t("help.privacyTitle")}</h3>
       <p>{t("help.privacyBody")}</p>
     </section>

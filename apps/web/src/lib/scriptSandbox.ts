@@ -20,7 +20,7 @@ export type ScriptResult = {
 export function runSourceScript(
   code: string,
   ctx: ScriptContext,
-  timeoutMs = 400,
+  timeoutMs = 2000,
 ): Promise<ScriptResult> {
   return new Promise((resolve, reject) => {
     const workerCode = `
