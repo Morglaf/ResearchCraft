@@ -1,5 +1,6 @@
 import type { NoticePartial, SourceProfile } from "@researchcraft/source-schema";
 import { fillUrlTemplate, transportFetch } from "../lib/transport";
+import { collectFormats } from "../lib/formats";
 import type { BuiltinConnector, SearchOpts } from "./types";
 
 function mapItem(item: Record<string, unknown>): NoticePartial {
@@ -23,6 +24,20 @@ function mapItem(item: Record<string, unknown>): NoticePartial {
   if (typeof item.URL === "string") {
     urls.push({ label: "Crossref", href: item.URL, kind: "landing" });
   }
+  const links = Array.isArray(item.link) ? item.link : [];
+  const formatHints: string[] = [];
+  for (const link of links) {
+    if (!link || typeof link !== "object") continue;
+    const href = "URL" in link && typeof link.URL === "string" ? link.URL : "";
+    const contentType =
+      "content-type" in link && typeof link["content-type"] === "string"
+        ? link["content-type"]
+        : "";
+    formatHints.push(contentType, href);
+    if (href && /pdf/i.test(`${contentType} ${href}`)) {
+      urls.push({ label: "PDF", href, kind: "pdf" });
+    }
+  }
 
   return {
     title: titleArr?.[0] ?? "Sans titre",
@@ -32,6 +47,7 @@ function mapItem(item: Record<string, unknown>): NoticePartial {
     abstractText: item.abstract ? String(item.abstract).replace(/<[^>]+>/g, "") : undefined,
     docType: item.type ? String(item.type) : undefined,
     language: item.language ? String(item.language) : undefined,
+    formats: collectFormats(formatHints),
     urls,
     sources: ["crossref"],
   };

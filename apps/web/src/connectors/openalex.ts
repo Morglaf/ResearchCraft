@@ -1,5 +1,6 @@
 import type { NoticePartial, SourceProfile } from "@researchcraft/source-schema";
 import { fillUrlTemplate, transportFetch } from "../lib/transport";
+import { collectFormats } from "../lib/formats";
 import type { BuiltinConnector, SearchOpts } from "./types";
 
 function mapWork(work: Record<string, unknown>): NoticePartial {
@@ -17,12 +18,20 @@ function mapWork(work: Record<string, unknown>): NoticePartial {
     typeof work.publication_year === "number" ? work.publication_year : undefined;
 
   const openAccess = work.open_access as { oa_url?: string } | undefined;
+  const primary = work.primary_location as
+    | { pdf_url?: string; landing_page_url?: string }
+    | undefined;
+  const pdfUrl = primary?.pdf_url || openAccess?.oa_url;
   const urls = [];
   if (typeof work.id === "string") {
     urls.push({ label: "OpenAlex", href: String(work.id), kind: "landing" });
   }
-  if (openAccess?.oa_url) {
-    urls.push({ label: "PDF / OA", href: openAccess.oa_url, kind: "pdf" });
+  if (pdfUrl) {
+    urls.push({
+      label: /pdf/i.test(pdfUrl) ? "PDF" : "OA",
+      href: pdfUrl,
+      kind: /pdf/i.test(pdfUrl) ? "pdf" : "other",
+    });
   }
 
   return {
@@ -31,7 +40,9 @@ function mapWork(work: Record<string, unknown>): NoticePartial {
     year,
     doi,
     abstractText: undefined,
+    language: work.language ? String(work.language) : undefined,
     docType: work.type ? String(work.type) : undefined,
+    formats: collectFormats([primary?.pdf_url, openAccess?.oa_url]),
     urls,
     sources: ["openalex"],
   };

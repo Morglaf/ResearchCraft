@@ -1,4 +1,5 @@
 import type { Notice } from "@researchcraft/source-schema";
+import { canonicalLanguage, languageMatches } from "./language";
 
 export type ResultFilters = {
   yearMin?: number;
@@ -29,9 +30,8 @@ export function applyFilters(notices: Notice[], filters: ResultFilters): Notice[
     if (filters.yearMax != null && (n.year == null || n.year > filters.yearMax)) {
       return false;
     }
-    if (filters.language) {
-      const lang = (n.language ?? "").toLowerCase();
-      if (!lang.startsWith(filters.language.toLowerCase())) return false;
+    if (filters.language && !languageMatches(n.language, filters.language)) {
+      return false;
     }
     if (authorQ) {
       if (!n.authors.some((a) => a.toLowerCase().includes(authorQ))) return false;
@@ -77,7 +77,7 @@ export function collectFilterOptions(notices: Notice[]) {
   const formats = new Set<string>();
   const sources = new Set<string>();
   for (const n of notices) {
-    if (n.language) languages.add(n.language);
+    if (n.language) languages.add(canonicalLanguage(n.language) || n.language);
     if (n.docType) docTypes.add(n.docType);
     for (const f of n.formats) formats.add(f);
     for (const s of n.sources) sources.add(s);

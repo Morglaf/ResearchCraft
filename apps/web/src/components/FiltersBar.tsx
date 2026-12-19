@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { applyFilters, collectFilterOptions, type ResultFilters } from "../lib/filters";
 import type { Notice } from "@researchcraft/source-schema";
 
@@ -48,7 +49,7 @@ export function FiltersBar({
           {notices.length > 0 ? ` · ${filteredCount}/${notices.length}` : ""}
         </span>
         <span className="chevron" aria-hidden>
-          {open ? "▴" : "▾"}
+          {open ? <ChevronUp size={16} strokeWidth={1.75} /> : <ChevronDown size={16} strokeWidth={1.75} />}
         </span>
       </button>
 

@@ -5,6 +5,10 @@ const fr: Messages = {
     brand: "ResearchCraft",
     tagline: "Recherche documentaire multi-sources",
     lede: "Agrégation bibliographique côté client — OpenAlex, Crossref, arXiv, HAL et vos sources.",
+    logoAlt: "Logo ResearchCraft",
+  },
+  footer: {
+    github: "GitHub",
   },
   search: {
     placeholder: "Titre, auteur, DOI, mots-clés…",

@@ -123,6 +123,11 @@ export function jsMergeDedupe(notices: Notice[]): Notice[] {
     for (const u of n.urls) {
       if (!existing.urls.some((x) => x.href === u.href)) existing.urls.push(u);
     }
+    for (const format of n.formats) {
+      if (!existing.formats.includes(format)) existing.formats.push(format);
+    }
+    if (!existing.language && n.language) existing.language = n.language;
+    if (!existing.docType && n.docType) existing.docType = n.docType;
     if (!existing.abstractText && n.abstractText) existing.abstractText = n.abstractText;
   }
   return [...byKey.values()];

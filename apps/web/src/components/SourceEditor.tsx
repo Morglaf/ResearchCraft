@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Save, Search, X } from "lucide-react";
 import {
   SourceProfileSchema,
   type SourceKind,
@@ -212,6 +213,7 @@ export function SourceEditor({ initial, onSave, onCancel, t }: Props) {
           placeholder={t("sources.testQuery")}
         />
         <button type="button" onClick={() => void runTest()}>
+          <Search size={15} strokeWidth={1.75} />
           {t("sources.test")}
         </button>
       </div>
@@ -220,9 +222,11 @@ export function SourceEditor({ initial, onSave, onCancel, t }: Props) {
 
       <div className="editor-actions">
         <button type="button" className="primary" onClick={persist}>
+          <Save size={15} strokeWidth={1.75} />
           {t("sources.save")}
         </button>
         <button type="button" onClick={onCancel}>
+          <X size={15} strokeWidth={1.75} />
           {t("sources.cancel")}
         </button>
       </div>

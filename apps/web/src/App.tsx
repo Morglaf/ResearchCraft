@@ -1,5 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Notice, SourceProfile } from "@researchcraft/source-schema";
+import {
+  BookOpen,
+  CircleHelp,
+  Database,
+  Download,
+  File,
+  FileCode,
+  FileImage,
+  FileText,
+  Globe,
+  Library,
+  Moon,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Star,
+  Sun,
+  Tablet,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { FiltersBar } from "./components/FiltersBar";
 import { HelpPage } from "./components/HelpPage";
 import { SourceEditor } from "./components/SourceEditor";
@@ -42,20 +64,25 @@ import "./App.css";
 
 type Tab = "search" | "library" | "sources" | "help";
 
-const SOURCE_COLORS: Record<string, string> = {
-  openalex: "#1f6f5b",
-  crossref: "#8a4b1a",
-  arxiv: "#b33b3b",
-  hal: "#2c4f8a",
-};
+const GITHUB_URL = "https://github.com/Morglaf/ResearchCraft";
+const LOGO_SRC = `${import.meta.env.BASE_URL}logo.webp`;
+const ICON = { size: 16, strokeWidth: 1.75 } as const;
 
-const LOCALE_FLAGS: { code: string; flag: string; label: string }[] = [
-  { code: "auto", flag: "🌐", label: "Auto" },
+const LOCALE_FLAGS: { code: string; flag?: string; label: string }[] = [
+  { code: "auto", label: "Auto" },
   { code: "fr", flag: "🇫🇷", label: "Français" },
   { code: "en", flag: "🇬🇧", label: "English" },
   { code: "de", flag: "🇩🇪", label: "Deutsch" },
   { code: "es", flag: "🇪🇸", label: "Español" },
 ];
+
+function BrandName() {
+  return (
+    <>
+      Research<span className="brand-craft">Craft</span>
+    </>
+  );
+}
 
 function resolveTheme(theme: ThemeMode): "light" | "dark" {
   if (theme === "light" || theme === "dark") return theme;
@@ -64,6 +91,49 @@ function resolveTheme(theme: ThemeMode): "light" | "dark" {
 
 function applyTheme(theme: ThemeMode) {
   document.documentElement.dataset.theme = resolveTheme(theme);
+}
+
+function MetaSep() {
+  return <span className="meta-sep">·</span>;
+}
+
+function FormatMark({ format }: { format: string }) {
+  const key = format.toLowerCase();
+  const Icon =
+    key === "pdf"
+      ? FileText
+      : key === "epub"
+        ? BookOpen
+        : key === "mobi"
+          ? Tablet
+          : key === "djvu"
+            ? FileImage
+            : key === "html"
+              ? Globe
+              : key === "xml"
+                ? FileCode
+                : File;
+  return (
+    <span className="format-tag">
+      <Icon size={14} strokeWidth={1.75} />
+      {format}
+    </span>
+  );
+}
+
+function GithubMark() {
+  return (
+    <svg
+      className="icon"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill="currentColor"
+    >
+      <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.25 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.67.8.56A10.52 10.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+    </svg>
+  );
 }
 
 let installedPackQueue = Promise.resolve();
@@ -400,134 +470,152 @@ export default function App() {
   if (!prefs) return null;
 
   const themeResolved = resolveTheme(prefs.theme);
+  const isHomeLanding =
+    tab === "search" &&
+    !loading &&
+    notices.length === 0 &&
+    progress.length === 0 &&
+    !error;
+
+  const openTab = (id: Tab) => {
+    setTab(id);
+    if (id === "sources") {
+      void readUserscriptBridge().then((bridge) => {
+        setBridgeReady(bridge.ready);
+        const currentPrefs = prefsRef.current;
+        if (bridge.pack?.pack && currentPrefs) {
+          void importInstalledPack(
+            bridge.pack,
+            sourcesRef.current,
+            (nextPrefs) => {
+              prefsRef.current = nextPrefs;
+              setPrefs(nextPrefs);
+            },
+          ).then((nextSources) => {
+            sourcesRef.current = nextSources;
+            setSources(nextSources);
+          });
+        }
+      });
+    }
+  };
 
   return (
-    <div className="app">
-      <header className="hero compact">
-        <div className="hero-inner">
-          <div className="brand-row">
-            <p className="brand">{t("app.brand")}</p>
-            <div className="top-controls">
-              <div className="flag-group" role="group" aria-label={t("lang.label")}>
-                {LOCALE_FLAGS.map((item) => (
-                  <button
-                    key={item.code}
-                    type="button"
-                    className={`flag-btn ${prefs.locale === item.code ? "on" : ""}`}
-                    title={item.label}
-                    aria-label={item.label}
-                    aria-pressed={prefs.locale === item.code}
-                    onClick={() => void updatePrefs({ locale: item.code })}
-                  >
-                    <span aria-hidden>{item.flag}</span>
-                  </button>
-                ))}
-              </div>
+    <div className={`app ${isHomeLanding ? "home" : ""}`}>
+      <header className="app-header">
+        <div className="header-inner">
+          <div className="brand">
+            <img className="logo" src={LOGO_SRC} alt={t("app.logoAlt")} width={32} height={32} />
+            <p className="brand-name">
+              <BrandName />
+            </p>
+          </div>
+          <nav className="tabs">
+            {(
+              [
+                ["search", t("tabs.results"), Search],
+                ["library", t("tabs.library"), Library],
+                ["sources", t("tabs.sources"), Database],
+                ["help", t("tabs.help"), CircleHelp],
+              ] as const
+            ).map(([id, label, Icon]) => (
               <button
+                key={id}
                 type="button"
-                className="theme-toggle"
-                title={t("theme.label")}
-                aria-label={t("theme.label")}
-                onClick={() =>
-                  void updatePrefs({
-                    theme: themeResolved === "dark" ? "light" : "dark",
-                  })
-                }
+                className={tab === id ? "active" : ""}
+                aria-label={label}
+                onClick={() => openTab(id)}
               >
-                {themeResolved === "dark" ? "☾" : "☀"}
+                <Icon {...ICON} />
+                <span>{label}</span>
               </button>
-            </div>
-          </div>
-
-          <form
-            className="search-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void runSearch(query);
-            }}
-          >
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("search.placeholder")}
-              aria-label={t("search.placeholder")}
-            />
-            <button type="submit" disabled={loading || !query.trim()}>
-              {loading ? t("search.searching") : t("search.button")}
-            </button>
-          </form>
-
-          <div className="source-chips" role="group">
-            {sources.map((s) => {
-              const on = prefs.activeSourceIds.includes(s.id) && s.enabled;
-              return (
+            ))}
+          </nav>
+          <div className="top-controls">
+            <div className="flag-group" role="group" aria-label={t("lang.label")}>
+              {LOCALE_FLAGS.map((item) => (
                 <button
-                  key={s.id}
+                  key={item.code}
                   type="button"
-                  className={`chip ${on ? "on" : ""}`}
-                  style={{
-                    ["--chip" as string]: SOURCE_COLORS[s.id] ?? "#5b6b7a",
-                  }}
-                  onClick={() => void onToggleSource(s.id)}
+                  className={`flag-btn ${prefs.locale === item.code ? "on" : ""}`}
+                  title={item.label}
+                  aria-label={item.label}
+                  aria-pressed={prefs.locale === item.code}
+                  onClick={() => void updatePrefs({ locale: item.code })}
                 >
-                  {s.name}
+                  {item.flag ? <span aria-hidden>{item.flag}</span> : <span>Auto</span>}
                 </button>
-              );
-            })}
+              ))}
+            </div>
+            <button
+              type="button"
+              className="theme-toggle"
+              title={t("theme.label")}
+              aria-label={t("theme.label")}
+              onClick={() =>
+                void updatePrefs({
+                  theme: themeResolved === "dark" ? "light" : "dark",
+                })
+              }
+            >
+              {themeResolved === "dark" ? <Moon {...ICON} /> : <Sun {...ICON} />}
+            </button>
           </div>
-
-          <FiltersBar
-            notices={notices}
-            filters={filters}
-            onChange={setFilters}
-            t={t}
-            showUpstream
-            defaultOpen={false}
-          />
         </div>
       </header>
 
-      <nav className="tabs">
-        {(
-          [
-            ["search", t("tabs.results")],
-            ["library", t("tabs.library")],
-            ["sources", t("tabs.sources")],
-            ["help", t("tabs.help")],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={tab === id ? "active" : ""}
-            onClick={() => {
-              setTab(id);
-              if (id === "sources") {
-                void readUserscriptBridge().then((bridge) => {
-                  setBridgeReady(bridge.ready);
-                  const currentPrefs = prefsRef.current;
-                  if (bridge.pack?.pack && currentPrefs) {
-                    void importInstalledPack(
-                      bridge.pack,
-                      sourcesRef.current,
-                      (nextPrefs) => {
-                        prefsRef.current = nextPrefs;
-                        setPrefs(nextPrefs);
-                      },
-                    ).then((nextSources) => {
-                      sourcesRef.current = nextSources;
-                      setSources(nextSources);
-                    });
-                  }
-                });
-              }
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      {tab === "search" && (
+        <section className={`search-stage ${isHomeLanding ? "home" : "compact"}`}>
+          <div className="search-stage-inner">
+            {isHomeLanding && <p className="brand-lede">{t("app.tagline")}</p>}
+            <form
+              className="search-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void runSearch(query);
+              }}
+            >
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("search.placeholder")}
+                aria-label={t("search.placeholder")}
+              />
+              <button type="submit" disabled={loading || !query.trim()}>
+                <Search {...ICON} />
+                {loading ? t("search.searching") : t("search.button")}
+              </button>
+            </form>
 
+            <div className="source-chips" role="group">
+              {sources.map((s) => {
+                const on = prefs.activeSourceIds.includes(s.id) && s.enabled;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`chip ${on ? "on" : ""}`}
+                    onClick={() => void onToggleSource(s.id)}
+                  >
+                    {s.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            <FiltersBar
+              notices={notices}
+              filters={filters}
+              onChange={setFilters}
+              t={t}
+              showUpstream
+              defaultOpen={false}
+            />
+          </div>
+        </section>
+      )}
+
+      {!isHomeLanding && (
       <main className="main">
         {tab === "search" && (
           <section className="results">
@@ -568,6 +656,7 @@ export default function App() {
               <div className="toolbar">
                 <span>{t("search.resultCount", { n: filtered.length })}</span>
                 <button type="button" onClick={() => downloadBib(filtered)}>
+                  <Download {...ICON} />
                   {t("search.exportBibtex")}
                 </button>
               </div>
@@ -577,37 +666,63 @@ export default function App() {
               {filtered.map((n) => (
                 <li key={n.id} className="notice">
                   <div className="notice-top">
-                    <h2>{n.title}</h2>
+                    <div className="notice-heading">
+                      <h2>{n.title}</h2>
+                      <div className="badges">
+                        {n.sources.map((s) => (
+                          <span key={s} className="badge">
+                            {s}
+                          </span>
+                        ))}
+                        {n.sources.length > 1 && (
+                          <span className="badge fused">{t("search.fused")}</span>
+                        )}
+                      </div>
+                    </div>
                     <button
                       type="button"
                       className={`fav ${favIds.has(n.id) ? "on" : ""}`}
                       onClick={() => void onToggleFav(n)}
                       aria-label={t("search.favorite")}
                     >
-                      ★
+                      <Star
+                        {...ICON}
+                        fill={favIds.has(n.id) ? "currentColor" : "none"}
+                      />
                     </button>
                   </div>
                   <p className="meta">
-                    {n.authors.slice(0, 4).join(", ")}
-                    {n.authors.length > 4 ? "…" : ""}
-                    {n.year ? ` · ${n.year}` : ""}
-                    {n.language ? ` · ${n.language}` : ""}
-                    {n.doi ? ` · DOI ${n.doi}` : ""}
-                  </p>
-                  <div className="badges">
-                    {n.sources.map((s) => (
-                      <span
-                        key={s}
-                        className="badge"
-                        style={{ background: SOURCE_COLORS[s] ?? "#555" }}
-                      >
-                        {s}
-                      </span>
-                    ))}
-                    {n.sources.length > 1 && (
-                      <span className="badge fused">{t("search.fused")}</span>
+                    <span>
+                      {n.authors.slice(0, 4).join(", ")}
+                      {n.authors.length > 4 ? "…" : ""}
+                    </span>
+                    {n.year ? (
+                      <>
+                        <MetaSep />
+                        <span>{n.year}</span>
+                      </>
+                    ) : null}
+                    {n.language ? (
+                      <>
+                        <MetaSep />
+                        <span>{n.language}</span>
+                      </>
+                    ) : null}
+                    {n.formats.length > 0 && (
+                      <>
+                        <MetaSep />
+                        {n.formats.map((format) => (
+                          <FormatMark key={format} format={format} />
+                        ))}
+                      </>
                     )}
-                  </div>
+                    {n.doi ? (
+                      <>
+                        <MetaSep />
+                        <span>DOI {n.doi}</span>
+                      </>
+                    ) : null}
+                  </p>
                   {n.abstractText && (
                     <p className="abstract">
                       {n.abstractText.slice(0, 280)}
@@ -639,6 +754,7 @@ export default function App() {
                   <h3>{f.notice.title}</h3>
                   <p className="meta">{f.notice.authors.join(", ")}</p>
                   <button type="button" onClick={() => downloadBib([f.notice])}>
+                    <Download {...ICON} />
                     BibTeX
                   </button>
                 </li>
@@ -679,12 +795,15 @@ export default function App() {
               <h2>{t("sources.custom")}</h2>
               <div className="toolbar-actions">
                 <button type="button" onClick={() => setEditing("new")}>
+                  <Plus {...ICON} />
                   {t("sources.add")}
                 </button>
                 <button type="button" onClick={exportCustoms}>
+                  <Download {...ICON} />
                   {t("sources.export")}
                 </button>
                 <label className="file-btn">
+                  <Upload {...ICON} />
                   {t("sources.import")}
                   <input
                     type="file"
@@ -747,10 +866,12 @@ export default function App() {
                   {s.remoteUrl && <code>{s.remoteUrl}</code>}
                   <div className="row-actions">
                     <button type="button" onClick={() => setEditing(s)}>
+                      <Pencil {...ICON} />
                       {t("sources.edit")}
                     </button>
                     {s.remoteUrl && (
                       <button type="button" onClick={() => void updateOneRemote(s)}>
+                        <RefreshCw {...ICON} />
                         {t("sources.update")}
                       </button>
                     )}
@@ -765,6 +886,7 @@ export default function App() {
                       </a>
                     )}
                     <button type="button" onClick={() => void onDeleteCustom(s.id)}>
+                      <Trash2 {...ICON} />
                       {t("sources.remove")}
                     </button>
                   </div>
@@ -791,9 +913,18 @@ export default function App() {
 
         {tab === "help" && <HelpPage t={t} />}
       </main>
+      )}
 
       <footer className="footer">
-        <span>ResearchCraft · WASM · IndexedDB</span>
+        <div className="footer-inner">
+          <span className="footer-brand">
+            <BrandName />
+          </span>
+          <a href={GITHUB_URL} target="_blank" rel="noreferrer">
+            <GithubMark />
+            {t("footer.github")}
+          </a>
+        </div>
       </footer>
     </div>
   );

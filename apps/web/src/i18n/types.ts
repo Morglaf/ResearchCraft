@@ -9,6 +9,10 @@ export type Messages = {
     brand: string;
     tagline: string;
     lede: string;
+    logoAlt: string;
+  };
+  footer: {
+    github: string;
   };
   search: {
     placeholder: string;

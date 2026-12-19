@@ -78,6 +78,12 @@ fn merge_into(base: &mut Notice, other: Notice) {
     if base.year.is_none() {
         base.year = other.year;
     }
+    if base.language.is_none() {
+        base.language = other.language;
+    }
+    if base.doc_type.is_none() {
+        base.doc_type = other.doc_type;
+    }
     if base.authors.is_empty() {
         base.authors = other.authors;
     }

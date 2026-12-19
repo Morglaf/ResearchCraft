@@ -5,6 +5,10 @@ const de: Messages = {
     brand: "ResearchCraft",
     tagline: "Dokumentensuche aus mehreren Quellen",
     lede: "Bibliografische Aggregation im Browser — OpenAlex, Crossref, arXiv, HAL und Ihre Quellen.",
+    logoAlt: "ResearchCraft-Logo",
+  },
+  footer: {
+    github: "GitHub",
   },
   search: {
     placeholder: "Titel, Autor, DOI, Stichwörter…",

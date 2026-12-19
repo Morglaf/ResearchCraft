@@ -34,6 +34,7 @@ function mapEntry(entry: Element): NoticePartial {
     doi: doiEl ? textContent(doiEl) : undefined,
     arxivId,
     abstractText: summary || undefined,
+    language: "en",
     docType: "preprint",
     formats: links.some((l) => l.kind === "pdf") ? ["pdf"] : [],
     urls: links,
