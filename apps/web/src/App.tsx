@@ -71,7 +71,6 @@ let installedPackQueue = Promise.resolve();
 function importInstalledPack(
   pack: BridgePack,
   currentSources: SourceProfile[],
-  currentPrefs: Preferences,
   onPrefs: (prefs: Preferences) => void,
 ): Promise<SourceProfile[]> {
   const run = installedPackQueue.then(async () => {
@@ -157,7 +156,7 @@ export default function App() {
       }
       const pack = bridge.pack?.pack ? bridge.pack : pendingPackRef.current;
       if (pack?.pack) {
-        nextSources = await importInstalledPack(pack, nextSources, p, (nextPrefs) => {
+        nextSources = await importInstalledPack(pack, nextSources, (nextPrefs) => {
           prefsRef.current = nextPrefs;
           setPrefs(nextPrefs);
         });
@@ -190,7 +189,6 @@ export default function App() {
       void importInstalledPack(
         pack,
         sourcesRef.current,
-        currentPrefs,
         (nextPrefs) => {
           prefsRef.current = nextPrefs;
           setPrefs(nextPrefs);
@@ -512,7 +510,6 @@ export default function App() {
                     void importInstalledPack(
                       bridge.pack,
                       sourcesRef.current,
-                      currentPrefs,
                       (nextPrefs) => {
                         prefsRef.current = nextPrefs;
                         setPrefs(nextPrefs);
